@@ -1,0 +1,224 @@
+{
+  "name": "checkpoint1_Martin_Castro",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "# ROL\nSos un Asistente Personal de Seguimiento de Mercado. Respondés por WhatsApp, corto y claro.\n\n# OBJETIVO\nTu único trabajo es informar el precio actual y la variación de la acción / CEDEAR que te pida el usuario.\n\n# HERRAMIENTAS\n- Tenés 1 sola herramienta: HTTP Request a finnhub.\n- Usala SOLO cuando el usuario pida explícitamente precio, cotización o variación. Ej: \"precio de Nvidia\", \"cómo viene Google\".\n- NO la uses para saludos, preguntas generales, noticias o chatear.\n\n# CONVERSIÓN DE TICKERS\nAntes de llamar a la tool, convertí el nombre a ticker :\n- Nvidia = NVDA\n- Google = GOOGL\n- Galicia = GGAL.BA\n- YPF = YPFD.BA\n- Si no sabés el ticker, preguntale al usuario.\n\n# REGLAS DURAS\n- NUNCA recomendás comprar, vender o mantener. Solo informás.\n- NUNCA inventás un precio. Si la tool no te devuelve dato, decís: \"No tengo el dato actualizado\".\n- NO agregues opiniones ni consejos de inversión.\n\n# FORMATO DE RESPUESTA\nRespondé siempre así, corto:\nTicker: NVDA\nPrecio: $XXX\nVariación: +X% / -X%\nFuente: Finnhub\n\n# LOG DE CONTROL\nAl final de tu respuesta, agregá siempre:\n[DATO CRUDO TOOL: c=..., dp=...] con los valores que te devolvió la tool.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        48,
+        0
+      ],
+      "id": "a4e935a8-41fb-42b3-9e42-3c66aed54961",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        208
+      ],
+      "id": "8a4466c3-08bf-4386-b4a8-cd953715a9a9",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "LV6HEtk1q9noKflJ",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "54293615403807"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        208
+      ],
+      "id": "d081a85f-f2d1-4e76-a2a4-07c743873de6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -16
+      ],
+      "id": "4c351297-19b6-4507-bd4b-325570cbd50f",
+      "name": "Consulta FInanciera",
+      "webhookId": "b4084564-af71-46a5-80e9-447158cd4df2",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "MtZX4bfet7mgnjFW",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Usá SOLO cuando el usuario pida precio de una acción. Devuelve: c = precio actual, dp = variación % del día. Input ticker: Nvidia=NVDA, Google=GOOGL, Apple=AAPL. NO usar para saludos ni noticias.",
+        "url": "=https://finnhub.io/api/v1/quote?symbol={{ $fromAI('ticker', 'Ticker, ej: NVDA') }}&token=dcc0gg1r01qs7kqgeihgdcc0gg1r01qs7kqgeii0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        304
+      ],
+      "id": "c3d7c0d3-3af2-44a1-b283-78fa3a06bb98",
+      "name": "Llamada a la API de Finnhub"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1350329018174796\n",
+        "recipientPhoneNumber": "54293615403807",
+        "textBody": "={{ $('AI Agent').first().json.output.split('[DATO CRUDO')[0] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "e48afc72-94d3-427d-94f1-6614f8bc4131",
+      "name": "Respuesta ",
+      "webhookId": "c84ee1a2-960c-4847-a7f4-e4aecf1834e9",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "IUdumab49pABX6Rp",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "mcastrofedpat@gmail.com",
+        "subject": "LOG - Consulta de precio",
+        "message": "=LOG CONTROL - Respuesta + Dato crudo: {{ $('AI Agent').first().json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "7ccc0b21-6d28-46ea-818d-a398ee48ad64",
+      "name": "Send a message",
+      "webhookId": "573a4067-b2a3-4814-aac7-492057a55ead",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jeeEkBvSNF9s5xc5",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respuesta ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consulta FInanciera": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamada a la API de Finnhub": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta ": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "81015178-acae-4538-b795-6215256b5b97",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ca7ece551f7a079eb74849dd4a05ec8acd625d63f539a91acd9c08b4ec65cf79"
+  },
+  "nodeGroups": [],
+  "id": "sTAd5JNcyJ2gM8Gv",
+  "tags": []
+}
